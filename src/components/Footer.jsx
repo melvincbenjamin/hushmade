@@ -6,7 +6,7 @@ import hushcobbler from "../assets/hushcobbler.webp";
 
 const Footer = () => {
   return (
-    <footer style={{ backgroundColor: "#228B22" }} className="text-white pt-5 mt-5 pb-3">
+    <footer style={{ backgroundColor: "#000000" }} className="text-white pt-5 mt-5 pb-3">
       <div className="container">
         <div className="row">
           {/* Brand / About */}
@@ -18,7 +18,7 @@ const Footer = () => {
                 className="img-fluid"
                 style={{ height: "30px", width: "30px", objectFit: "contain" }}
               />
-              <h5 className="ms-2 mb-0 fw-bold">HUSHCOBBLER</h5>
+              <h5 className="ms-2 mb-0 fw-bold">Hushcobbler</h5>
             </div>
             <p className="small">
               Your one-stop fashion marketplace for premium clothing,
@@ -70,7 +70,7 @@ const Footer = () => {
 
         <hr className="border-light" />
         <p className="text-center small mb-0">
-          &copy; {new Date().getFullYear()} Farmmerce. All rights reserved.
+          &copy; {new Date().getFullYear()} Hushcobbler. All rights reserved.
         </p>
       </div>
     </footer>

@@ -1,18 +1,43 @@
-import React, { useState } from "react";
-import { Container, Row, Col, Card, Button, Modal } from "react-bootstrap";
-import { useCart } from "../contexts/CartContexts";  
-import shoe1 from "../assets/shoe1.jpg";
-import shoe2 from "../assets/shoe2.jpg";
-import shoe3 from "../assets/shoe3.jpg";
-import shoe4 from "../assets/shoe4.jpg";
-import shoe5 from "../assets/shoe5.jpg";
-import shoe6 from "../assets/shoe6.jpg";
+// src/pages/Products.jsx
+import React, { useEffect, useState } from "react";
+import {
+  Container, Row, Col, Card, Button, Modal,
+  Badge, Spinner, Alert
+} from "react-bootstrap";
+import { useCart } from "../contexts/CartContexts";
+import { supabase } from "../supabaseClient";
 
 const Products = () => {
-  const { addToCart } = useCart();
+  const { addToCart, cart } = useCart();
 
+  const [products, setProducts] = useState([]);
   const [show, setShow] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // Spinner & Success Message
+  const [loadingId, setLoadingId] = useState(null);
+  const [successMsg, setSuccessMsg] = useState("");
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      const { data, error } = await supabase
+        .from("products")
+        .select("*")
+        .order("id", { ascending: false }); // ✅ changed here
+
+      if (error) {
+        console.error(error);
+        setErr("⚠️ Failed to load products.");
+      } else {
+        setProducts(data || []);
+      }
+      setLoading(false);
+    };
+
+    fetchProducts();
+  }, []);
 
   const handleClose = () => setShow(false);
   const handleShow = (product) => {
@@ -20,57 +45,60 @@ const Products = () => {
     setShow(true);
   };
 
-  const categories = [
-    {
-      title: "Men’s",
-      products: [
-        { id: 1, name: "HUBBY Classic", desc: "Leather Black", price: 40000, img: shoe1 },
-        { id: 2, name: "Urban Style", desc: "Suede Brown", price: 35000, img: shoe2 },
-        { id: 3, name: "Executive Fit", desc: "Shiny Black", price: 45000, img: shoe3 },
-        { id: 4, name: "Weekend Vibes", desc: "Canvas White", price: 30000, img: shoe4 },
-        { id: 5, name: "Luxury Loafers", desc: "Brown Leather", price: 55000, img: shoe5 },
-      ],
-    },
-    {
-      title: "Ladies",
-      products: [
-        { id: 6, name: "Bella", desc: "Red Heels", price: 42000, img: shoe2 },
-        { id: 7, name: "Diva", desc: "Golden Sandals", price: 38000, img: shoe3 },
-        { id: 8, name: "Classic Pumps", desc: "Black Patent", price: 50000, img: shoe4 },
-        { id: 9, name: "Street Chic", desc: "White Sneakers", price: 32000, img: shoe5 },
-        { id: 10, name: "Summer Breeze", desc: "Floral Flats", price: 28000, img: shoe6 },
-      ],
-    },
-    {
-      title: "Children",
-      products: [
-        { id: 11, name: "Mini Hubby", desc: "Kids Black Shoes", price: 20000, img: shoe1 },
-        { id: 12, name: "Playtime", desc: "Kids Sneakers", price: 25000, img: shoe2 },
-        { id: 13, name: "School Days", desc: "Brown School Shoes", price: 18000, img: shoe3 },
-        { id: 14, name: "Party Fun", desc: "Shiny Red", price: 22000, img: shoe4 },
-      ],
-    },
-  ];
+  // Add to Cart with spinner + success
+  const handleAddToCart = (product) => {
+    setLoadingId(product.id);
+    setTimeout(() => {
+      addToCart(product);
+      setLoadingId(null);
+      setSuccessMsg(`✅ ${product.name} added to cart!`);
+      setTimeout(() => setSuccessMsg(""), 2000);
+    }, 1000);
+  };
 
   return (
-    <Container className="py-5">
-      {categories.map((cat, index) => (
-        <div key={index} className="mb-5">
-          <h4 className="text-center mb-4 fw-bold">{cat.title}</h4>
-          <Row className="g-4 justify-content-center">
-            {cat.products.map((product) => (
-              <Col md={4} sm={6} xs={12} key={product.id}>
+    <Container className="py-4">
+      <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center mb-4 gap-2">
+        <h3 className="fw-bold mb-0" style={{ color: "#000000" }}>
+          Our Products
+        </h3>
+        <Button variant="dark" href="/carts" className="fw-semibold">
+          Cart <Badge bg="light" text="dark">{cart.length}</Badge>
+        </Button>
+      </div>
+
+      {err && <Alert variant="danger" className="text-center">{err}</Alert>}
+      {successMsg && <Alert variant="success" className="text-center fw-semibold">{successMsg}</Alert>}
+
+      {loading ? (
+        <div className="text-center py-5">
+          <Spinner animation="border" />
+          <p>Loading products...</p>
+        </div>
+      ) : (
+        <Row className="g-3 justify-content-center">
+          {products.length === 0 ? (
+            <p className="text-center text-muted">No products available.</p>
+          ) : (
+            products.map((product) => (
+              <Col xs={12} sm={6} md={4} key={product.id}>
                 <Card className="h-100 text-center border-0 shadow-sm">
-                  <Card.Img
-                    variant="top"
-                    src={product.img}
-                    alt={product.name}
-                    style={{ height: "200px", objectFit: "cover" }}
-                  />
+                  {product.image && (
+                    <Card.Img
+                      variant="top"
+                      src={product.image}
+                      alt={product.name}
+                      style={{ height: "200px", objectFit: "cover" }}
+                    />
+                  )}
                   <Card.Body>
-                    <Card.Title className="fw-bold">{product.name}</Card.Title>
-                    <Card.Text className="text-muted">{product.desc}</Card.Text>
-                    <p className="fw-bold">₦{product.price.toLocaleString()}</p>
+                    <Card.Title className="fw-bold fs-6">{product.name}</Card.Title>
+                    <Card.Text className="text-muted small">
+                      {product.description}
+                    </Card.Text>
+                    <p className="fw-bold mb-2">
+                      ₦{Number(product.price).toLocaleString()}
+                    </p>
                     <div className="d-flex flex-column gap-2">
                       <Button
                         variant="outline-dark"
@@ -84,20 +112,27 @@ const Products = () => {
                         variant="success"
                         size="sm"
                         className="fw-semibold"
-                        onClick={() => addToCart(product)}
+                        onClick={() => handleAddToCart(product)}
+                        disabled={loadingId === product.id}
                       >
-                        Order now
+                        {loadingId === product.id ? (
+                          <>
+                            <Spinner animation="border" size="sm" className="me-2" /> Adding...
+                          </>
+                        ) : (
+                          "Order now"
+                        )}
                       </Button>
                     </div>
                   </Card.Body>
                 </Card>
               </Col>
-            ))}
-          </Row>
-        </div>
-      ))}
+            ))
+          )}
+        </Row>
+      )}
 
-      {/* View Details Modal */}
+      {/* Product Details Modal */}
       <Modal show={show} onHide={handleClose} centered>
         {selectedProduct && (
           <>
@@ -105,27 +140,31 @@ const Products = () => {
               <Modal.Title>{selectedProduct.name}</Modal.Title>
             </Modal.Header>
             <Modal.Body className="text-center">
-              <img
-                src={selectedProduct.img}
-                alt={selectedProduct.name}
-                className="img-fluid mb-3"
-                style={{ maxHeight: "250px", objectFit: "contain" }}
-              />
-              <p>{selectedProduct.desc}</p>
-              <h5>₦{selectedProduct.price.toLocaleString()}</h5>
+              {selectedProduct.image && (
+                <img
+                  src={selectedProduct.image}
+                  alt={selectedProduct.name}
+                  className="img-fluid d-block mx-auto"
+                  style={{ maxHeight: "300px", objectFit: "contain" }}
+                />
+              )}
+              <p className="mt-3">{selectedProduct.description}</p>
+              <h5>₦{Number(selectedProduct.price).toLocaleString()}</h5>
             </Modal.Body>
             <Modal.Footer>
-              <Button variant="secondary" onClick={handleClose}>
-                Close
-              </Button>
+              <Button variant="secondary" onClick={handleClose}>Close</Button>
               <Button
                 variant="success"
-                onClick={() => {
-                  addToCart(selectedProduct);
-                  handleClose();
-                }}
+                onClick={() => handleAddToCart(selectedProduct)}
+                disabled={loadingId === selectedProduct?.id}
               >
-                Add to Cart
+                {loadingId === selectedProduct?.id ? (
+                  <>
+                    <Spinner animation="border" size="sm" className="me-2" /> Adding...
+                  </>
+                ) : (
+                  "Add to Cart"
+                )}
               </Button>
             </Modal.Footer>
           </>
